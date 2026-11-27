@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <title>TONISTARK // J.A.R.V.I.S. HUD</title>
+  <meta name="description" content="Голосовой интерфейс J.A.R.V.I.S. в стиле TONISTARK с управлением вкладками, музыкой, видео и искусственным интеллектом." />
+  <meta name="keywords" content="TONISTARK, JARVIS, Джарвис, голосовой помощник, ИИ, HUD" />
+  <meta name="author" content="TONISTARK" />
+  <meta name="theme-color" content="#050d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TONISTARK" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="TONISTARK // J.A.R.V.I.S. HUD" />
+  <meta property="og:description" content="Голографический голосовой ассистент J.A.R.V.I.S." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='none' stroke='%2300e5ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%2300a8ff' stroke-width='2' stroke-dasharray='8 5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%2388f7ff'/%3E%3C/svg%3E" />
+
+  <style>
+    :root {
+      --bg-dark: #030811;
+      --bg-panel: rgba(7, 22, 38, 0.78);
+      --cyan: #00e5ff;
+      --cyan-soft: rgba(0, 229, 255, 0.24);
+      --blue: #0088ff;
+      --gold: #ffae00;
+      --green: #00f59b;
+      --danger: #ff3b5c;
+      --text: #dff8ff;
+      --muted: #7aa8bf;
+      --border: rgba(0, 229, 255, 0.35);
+      --glow: 0 0 18px rgba(0, 229, 255, 0.45), inset 0 0 12px rgba(0, 229, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 42%, #091f36 0%, #040c18 58%, #02060c 100%);
+      color: var(--text);
+      font-family: "Segoe UI", "Orbitron", system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.045) 1px, transparent 1px);
+      background-size: 42px 42px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.015) 0px,
+        rgba(255, 255, 255, 0.015) 1px,
+        transparent 2px,
+        transparent 4px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #08233d 0%, #030913 75%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      transition: opacity 0.7s ease, visibility 0.7s ease, transform 0.7s ease;
+    }
+
+    #splash-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(1.06);
+      pointer-events: none;
+    }
+
+    .splash-brand {
+      position: relative;
+      font-size: clamp(2.4rem, 8vw, 5.4rem);
+      font-weight: 900;
+      letter-spacing: 0.24em;
+      text-indent: 0.24em;
+      color: #e6fcff;
+      text-shadow:
+        0 0 14px var(--cyan),
+        0 0 36px var(--blue),
+        0 0 70px rgba(0, 136, 255, 0.65);
+      animation: pulseBrand 2s infinite alternate;
+    }
+
+    .splash-brand::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      top: 0;
+      background: linear-gradient(90deg, transparent, var(--cyan), #ffffff, var(--cyan), transparent);
+      box-shadow: 0 0 16px var(--cyan);
+      animation: scanText 2.2s linear infinite;
+    }
+
+    .splash-sub {
+      font-size: 0.85rem;
+      letter-spacing: 0.35em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    .splash-bar-wrap {
+      width: min(360px, 78vw);
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(0, 229, 255, 0.14);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      overflow: hidden;
+    }
+
+    .splash-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--cyan), #b8fbff);
+      box-shadow: 0 0 14px var(--cyan);
+      transition: width 0.2s ease;
+    }
+
+    @keyframes pulseBrand {
+      from { filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.45)); }
+      to { filter: drop-shadow(0 0 24px rgba(0, 229, 255, 0.95)); }
+    }
+
+    @keyframes scanText {
+      0% { top: 0%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    .app {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 14px;
+      padding: 14px 18px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      box-shadow: var(--glow);
+      border-radius: 14px;
+      padding: 10px 16px;
+      backdrop-filter: blur(12px);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    #power-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: 1.5px solid var(--cyan);
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(0, 110, 220, 0.22));
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.92rem;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+      transition: all 0.22s ease;
+    }
+
+    #power-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 26px rgba(0, 229, 255, 0.65);
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.35), rgba(0, 136, 255, 0.35));
+    }
+
+    #power-btn.active {
+      border-color: var(--green);
+      background: linear-gradient(135deg, rgba(0, 245, 155, 0.25), rgba(0, 170, 130, 0.25));
+      box-shadow: 0 0 22px rgba(0, 245, 155, 0.5);
+      color: #c8ffea;
+    }
+
+    .power-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    #power-btn.active .power-dot {
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+      animation: blinkDot 1.2s infinite;
+    }
+
+    @keyframes blinkDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .brand-mini {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-mini strong {
+      font-size: 1rem;
+      letter-spacing: 0.2em;
+      color: var(--cyan);
+    }
+
+    .brand-mini span {
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .voice-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      background: rgba(3, 15, 28, 0.8);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .voice-picker select {
+      max-width: 180px;
+      background: #07192c;
+      color: var(--text);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 0.75rem;
+      outline: none;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      background: rgba(2, 12, 24, 0.75);
+      font-size: 0.78rem;
+      color: var(--cyan);
+      letter-spacing: 0.06em;
+    }
+
+    .hud-btn {
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid rgba(0, 229, 255, 0.4);
+      background: rgba(0, 229, 255, 0.1);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn:hover {
+      background: rgba(0, 229, 255, 0.22);
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+    }
+
+    .hud-grid {
+      display: grid;
+      grid-template-columns: 310px 1fr 340px;
+      gap: 16px;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      box-shadow: var(--glow);
+      border-radius: 16px;
+      padding: 16px;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 16px;
+      right: 16px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    }
+
+    .panel-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-box {
+      background: rgba(3, 15, 29, 0.72);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .meter {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(0, 229, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .meter > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      box-shadow: 0 0 10px var(--cyan);
+      transition: width 0.5s ease;
+    }
+
+    .cmd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+
+    .cmd-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(0, 229, 255, 0.06);
+      border-left: 2.5px solid var(--cyan);
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .cmd-item code {
+      color: var(--cyan);
+      font-family: Consolas, monospace;
+      font-size: 0.76rem;
+    }
+
+    .tabs-tracked {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    .tracked-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(0, 136, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      font-size: 0.76rem;
+    }
+
+    .tracked-chip button {
+      background: rgba(255, 59, 92, 0.18);
+      border: 1px solid rgba(255, 59, 92, 0.5);
+      color: #ff9eb0;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.7rem;
+      cursor: pointer;
+    }
+
+    .center-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 12px;
+      position: relative;
+    }
+
+    .reactor-wrap {
+      position: relative;
+      width: min(320px, 66vw);
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .ring {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .ring-1 {
+      inset: 0;
+      border: 2px dashed rgba(0, 229, 255, 0.45);
+      animation: spinCW 22s linear infinite;
+    }
+
+    .ring-2 {
+      inset: 18px;
+      border: 2px solid transparent;
+      border-top-color: var(--cyan);
+      border-bottom-color: var(--blue);
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.25);
+      animation: spinCCW 11s linear infinite;
+    }
+
+    .ring-3 {
+      inset: 42px;
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      background: radial-gradient(circle, rgba(0, 229, 255, 0.14) 0%, rgba(0, 136, 255, 0.04) 70%, transparent 100%);
+      animation: pulseRing 3.2s ease-in-out infinite;
+    }
+
+    .reactor-core {
+      position: relative;
+      width: 56%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #b8fbff 0%, #00e5ff 36%, #0066cc 78%, #031629 100%);
+      box-shadow:
+        0 0 28px var(--cyan),
+        0 0 65px rgba(0, 136, 255, 0.75),
+        inset 0 0 22px rgba(255, 255, 255, 0.7);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      transition: transform 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .reactor-core.listening {
+      box-shadow:
+        0 0 36px var(--green),
+        0 0 80px rgba(0, 245, 155, 0.7),
+        inset 0 0 24px rgba(255, 255, 255, 0.85);
+      background: radial-gradient(circle at 35% 35%, #e6fff5 0%, #00f59b 40%, #008877 82%, #031f1c 100%);
+    }
+
+    .reactor-core.speaking {
+      transform: scale(1.06);
+      box-shadow:
+        0 0 42px var(--gold),
+        0 0 90px rgba(255, 174, 0, 0.75),
+        inset 0 0 26px rgba(255, 255, 255, 0.9);
+      background: radial-gradient(circle at 35% 35%, #fff6d6 0%, #ffae00 42%, #b85d00 84%, #241202 100%);
+    }
+
+    .core-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.2em;
+      color: #021221;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+    }
+
+    .core-sub {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #032038;
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+
+    .wave-bars {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 36px;
+    }
+
+    .wave-bars span {
+      width: 4px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+      transition: height 0.12s ease, background 0.2s ease;
+    }
+
+    @keyframes spinCW { to { transform: rotate(360deg); } }
+    @keyframes spinCCW { to { transform: rotate(-360deg); } }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(0.98); opacity: 0.75; }
+      50% { transform: scale(1.03); opacity: 1; }
+    }
+
+    .live-transcript {
+      width: 100%;
+      max-width: 620px;
+      min-height: 52px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(4, 18, 34, 0.82);
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      text-align: center;
+      font-size: 0.92rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .live-transcript .interim {
+      color: var(--cyan);
+      font-style: italic;
+    }
+
+    .music-bar {
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(5, 22, 40, 0.85);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      font-size: 0.8rem;
+    }
+
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+      max-height: 410px;
+    }
+
+    .msg {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      animation: fadeInMsg 0.25s ease;
+    }
+
+    .msg.jarvis {
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      color: #e8fbff;
+    }
+
+    .msg.user {
+      background: rgba(0, 136, 255, 0.16);
+      border: 1px solid rgba(0, 136, 255, 0.35);
+      color: #cce8ff;
+      align-self: flex-end;
+      max-width: 92%;
+    }
+
+    .msg-meta {
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 3px;
+      font-weight: 700;
+    }
+
+    @keyframes fadeInMsg {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      background: rgba(2, 13, 26, 0.85);
+      color: #ffffff;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .input-row input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.3);
+    }
+
+    .quick-tests {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      background: rgba(0, 229, 255, 0.08);
+      color: var(--cyan);
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: 0.18s;
+    }
+
+    .chip-btn:hover {
+      background: rgba(0, 229, 255, 0.22);
+    }
+
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: var(--bg-panel);
+      border: 1px solid rgba(0, 229, 255, 0.22);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(1, 7, 15, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(560px, 100%);
+      background: #06182c;
+      border: 1px solid var(--cyan);
+      box-shadow: 0 0 35px rgba(0, 229, 255, 0.35);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-card h3 {
+      color: var(--cyan);
+      letter-spacing: 0.12em;
+      font-size: 1rem;
+    }
+
+    .modal-card ol {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    .url-copy-box {
+      display: flex;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      align-items: center;
+    }
+
+    .url-copy-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--cyan);
+      font-family: Consolas, monospace;
+      font-size: 0.8rem;
+      outline: none;
+    }
+
+    @media (max-width: 1120px) {
+      .hud-grid {
+        grid-template-columns: 1fr;
+      }
+      .chat-log {
+        max-height: 260px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="splash-screen">
+    <div class="splash-brand">TONISTARK</div>
+    <div class="splash-sub">J.A.R.V.I.S. NEURAL INTERFACE v4.2</div>
+    <div class="splash-bar-wrap">
+      <div class="splash-bar" id="splash-bar"></div>
+    </div>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="power-btn" type="button" title="Включить или выключить голосового Джарвиса">
+          <span class="power-dot"></span>
+          <span id="power-label">ВКЛЮЧИТЬ</span>
+        </button>
+
+        <div class="brand-mini">
+          <strong>TONISTARK</strong>
+          <span>MARK LXXXV // VOICE &amp; TAB CONTROLLER</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="voice-picker" title="Выберите голос синтезатора речи">
+          <span>ГОЛОС:</span>
+          <select id="voice-select"></select>
+        </div>
+
+        <button class="hud-btn" id="test-voice-btn" type="button">🔊 ТЕСТ ГОЛОСА</button>
+
+        <div class="status-pill" id="status-pill">
+          <span>●</span>
+          <span id="status-text">ОЖИДАНИЕ ВКЛЮЧЕНИЯ</span>
+        </div>
+
+        <button class="hud-btn" id="autostart-btn" type="button">⚙ АВТОЗАПУСК В БРАУЗЕРЕ</button>
+      </div>
+    </header>
+
+    <main class="hud-grid">
+      <aside class="panel">
+        <div class="panel-title">
+          <span>СИСТЕМНАЯ ТЕЛЕМЕТРИЯ</span>
+          <span>ONLINE</span>
+        </div>
+
+        <div class="stat-box">
+          <div class="stat-label"><span>РЕАКТОР ARK</span><span>98%</span></div>
+          <div class="meter"><span style="width: 98%"></span></div>
+        </div>
+
+        <div class="stat-box">
+          <div class="stat-label"><span>НЕЙРОЯДРО J.A.R.V.I.S.</span><span>100%</span></div>
+          <div class="meter"><span style="width: 100%"></span></div>
+        </div>
+
+        <div class="panel-title">
+          <span>ГОЛОСОВЫЕ КОМАНДЫ</span>
+          <span>RU</span>
+        </div>
+
+        <div class="cmd-list">
+          <div class="cmd-item"><strong>Приветствие:</strong> <code>«Джарвис»</code> или любая фраза</div>
+          <div class="cmd-item"><strong>Открыть сайт:</strong> <code>«Открой YouTube / Google / ВК»</code></div>
+          <div class="cmd-item"><strong>Закрыть вкладку:</strong> <code>«Закрой вкладку»</code></div>
+          <div class="cmd-item"><strong>Музыка:</strong> <code>«Включи музыку»</code> / <code>«Выключи музыку»</code></div>
+          <div class="cmd-item"><strong>Видео:</strong> <code>«Включи видео про космос»</code></div>
+          <div class="cmd-item"><strong>Любой вопрос:</strong> отвечает на всё голосом</div>
+        </div>
+
+        <div class="panel-title">
+          <span>АКТИВНЫЕ ВКЛАДКИ</span>
+          <span id="tracked-count">0</span>
+        </div>
+        <div class="tabs-tracked" id="tracked-tabs-list">
+          <div style="font-size:0.75rem; color:var(--muted);">Вкладки, открытые Джарвисом, появятся здесь.</div>
+        </div>
+      </aside>
+
+      <section class="center-stage panel">
+        <div class="reactor-wrap">
+          <div class="ring ring-1"></div>
+          <div class="ring ring-2"></div>
+          <div class="ring ring-3"></div>
+          <div class="reactor-core" id="reactor-core">
+            <div class="core-title">J.A.R.V.I.S.</div>
+            <div class="core-sub" id="core-mode">STANDBY</div>
+          </div>
+        </div>
+
+        <div class="wave-bars" id="wave-bars">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <div class="live-transcript" id="live-transcript">
+          Нажмите «ВКЛЮЧИТЬ» в левом верхнем углу и говорите — Джарвис ответит на любую фразу.
+        </div>
+
+        <div class="music-bar">
+          <div>
+            <strong style="color:var(--cyan);">🎵 SYNTHWAVE HUD TRACK</strong>
+            <div id="music-status" style="font-size:0.72rem; color:var(--muted);">Остановлено</div>
+          </div>
+          <button class="hud-btn" id="music-toggle-btn" type="button">▶ ИГРАТЬ</button>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="panel-title">
+          <span>ЖУРНАЛ ДИАЛОГА</span>
+          <button class="chip-btn" id="clear-log-btn" type="button">Очистить</button>
+        </div>
+
+        <div class="quick-tests">
+          <button class="chip-btn" type="button" data-test="Джарвис, ты на связи?">Джарвис, ты на связи?</button>
+          <button class="chip-btn" type="button" data-test="Включи музыку">Включи музыку</button>
+          <button class="chip-btn" type="button" data-test="Включи видео железный человек">Видео</button>
+          <button class="chip-btn" type="button" data-test="Открой youtube">Открой YouTube</button>
+          <button class="chip-btn" type="button" data-test="Закрой вкладку">Закрой вкладку</button>
+        </div>
+
+        <div class="chat-log" id="chat-log"></div>
+
+        <form class="input-row" id="text-cmd-form">
+          <input type="text" id="text-cmd-input" placeholder="Напишите или скажите любую фразу..." autocomplete="off" />
+          <button class="hud-btn" type="submit">ОТПРАВИТЬ</button>
+        </form>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>TONISTARK INDUSTRIES // ГОЛОСОВОЙ ИНТЕРФЕЙС С АВТОЗАПУСКОМ</span>
+      <span id="clock-display">--:--:--</span>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="autostart-modal">
+    <div class="modal-card">
+      <h3>⚙ АВТОЗАПУСК ПРИ ОТКРЫТИИ БРАУЗЕРА</h3>
+      <p style="font-size:0.84rem; color:var(--muted);">
+        Чтобы <strong>TONISTARK // J.A.R.V.I.S.</strong> открывался автоматически при запуске браузера:
+      </p>
+      <div class="url-copy-box">
+        <input type="text" id="current-page-url" readonly />
+        <button class="hud-btn" id="copy-url-btn" type="button">КОПИРОВАТЬ</button>
+      </div>
+      <ol>
+        <li>Скопируйте адрес этой страницы выше (или путь к файлу <code>index.html</code>).</li>
+        <li>Откройте <strong>Настройки</strong> вашего браузера (Chrome, Edge, Яндекс или Opera).</li>
+        <li>Перейдите в раздел <strong>«При запуске»</strong> (или <em>On startup</em>).</li>
+        <li>Выберите <strong>«Открыть определённую страницу или набор страниц»</strong> и вставьте скопированный адрес.</li>
+        <li>Разрешите доступ к <strong>микрофону</strong> для этого сайта, чтобы голосовой режим работал сразу.</li>
+      </ol>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+        <button class="hud-btn" id="close-modal-btn" type="button">ПОНЯТНО</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const splash = document.getElementById("splash-screen");
+      const splashBar = document.getElementById("splash-bar");
+      let prog = 0;
+      const timer = setInterval(() => {
+        prog += Math.random() * 28 + 14;
+        if (prog >= 100) {
+          prog = 100;
+          splashBar.style.width = "100%";
+          clearInterval(timer);
+          setTimeout(() => splash.classList.add("hidden"), 260);
+        } else {
+          splashBar.style.width = prog + "%";
+        }
+      }, 110);
+    })();
+
+    const state = {
+      powered: false,
+      isSpeaking: false,
+      recognition: null,
+      restartTimer: null,
+      openedTabs: [],
+      musicPlaying: false,
+      audioCtx: null,
+      musicInterval: null,
+      selectedVoiceURI: ""
+    };
+
+    const powerBtn = document.getElementById("power-btn");
+    const powerLabel = document.getElementById("power-label");
+    const statusText = document.getElementById("status-text");
+    const reactorCore = document.getElementById("reactor-core");
+    const coreMode = document.getElementById("core-mode");
+    const liveTranscript = document.getElementById("live-transcript");
+    const chatLog = document.getElementById("chat-log");
+    const waveSpans = Array.from(document.querySelectorAll("#wave-bars span"));
+    const trackedTabsList = document.getElementById("tracked-tabs-list");
+    const trackedCount = document.getElementById("tracked-count");
+    const voiceSelect = document.getElementById("voice-select");
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock-display").textContent = now.toLocaleTimeString("ru-RU");
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    function addLog(sender, text) {
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+      const meta = document.createElement("div");
+      meta.className = "msg-meta";
+      meta.textContent = sender === "jarvis" ? "J.A.R.V.I.S." : "ВЫ";
+      const body = document.createElement("div");
+      body.textContent = text;
+      div.appendChild(meta);
+      div.appendChild(body);
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function setVisualMode(mode, label) {
+      reactorCore.classList.remove("listening", "speaking");
+      if (mode === "listening") {
+        reactorCore.classList.add("listening");
+        coreMode.textContent = "LISTENING";
+      } else if (mode === "speaking") {
+        reactorCore.classList.add("speaking");
+        coreMode.textContent = "SPEAKING";
+      } else {
+        coreMode.textContent = "STANDBY";
+      }
+      if (label) statusText.textContent = label;
+    }
+
+    function setWaveLevel(level) {
+      waveSpans.forEach((bar, idx) => {
+        const wave = Math.sin((idx + 1) * 0.75) * 0.45 + 0.55;
+        const h = Math.max(6, Math.min(34, Math.round(level * 32 * wave + (Math.random() * 6))));
+        bar.style.height = h + "px";
+      });
+    }
+
+    setInterval(() => {
+      if (state.isSpeaking) {
+        setWaveLevel(0.85);
+      } else if (state.powered) {
+        setWaveLevel(0.22);
+      } else {
+        waveSpans.forEach((b) => (b.style.height = "6px"));
+      }
+    }, 120);
+
+    function ensureAudioContext() {
+      if (!state.audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) state.audioCtx = new AudioContextClass();
+      }
+      if (state.audioCtx && state.audioCtx.state === "suspended") {
+        state.audioCtx.resume().catch(() => {});
+      }
+      return state.audioCtx;
+    }
+
+    function playHudBeep(freq = 740, duration = 0.09) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      try {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.05, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    let availableVoices = [];
+
+    function scoreRussianVoice(voice) {
+      const name = (voice.name || "").toLowerCase();
+      const lang = (voice.lang || "").toLowerCase();
+      let score = 0;
+      if (lang.startsWith("ru")) score += 100;
+      if (name.includes("ru") || name.includes("russian") || name.includes("рус")) score += 40;
+      if (name.includes("natural") || name.includes("online") || name.includes("neural")) score += 60;
+      if (name.includes("dmitry") || name.includes("pavel") || name.includes("yuri") || name.includes("maksim")) score += 35;
+      if (name.includes("google")) score += 25;
+      if (name.includes("irina") || name.includes("svetlana") || name.includes("milena")) score += 15;
+      return score;
+    }
+
+    function populateVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return;
+
+      availableVoices = [...voices].sort((a, b) => scoreRussianVoice(b) - scoreRussianVoice(a));
+      const prev = state.selectedVoiceURI || voiceSelect.value;
+      voiceSelect.innerHTML = "";
+
+      availableVoices.forEach((v, idx) => {
+        const opt = document.createElement("option");
+        opt.value = v.voiceURI || v.name || String(idx);
+        opt.textContent = `${v.name} (${v.lang})`;
+        voiceSelect.appendChild(opt);
+      });
+
+      const bestRu = availableVoices.find((v) => (v.lang || "").toLowerCase().startsWith("ru"));
+      if (prev && availableVoices.some((v) => (v.voiceURI || v.name) === prev)) {
+        voiceSelect.value = prev;
+      } else if (bestRu) {
+        voiceSelect.value = bestRu.voiceURI || bestRu.name;
+      }
+      state.selectedVoiceURI = voiceSelect.value;
+    }
+
+    if ("speechSynthesis" in window) {
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    voiceSelect.addEventListener("change", () => {
+      state.selectedVoiceURI = voiceSelect.value;
+      playHudBeep(820, 0.08);
+    });
+
+    function getChosenVoice() {
+      if (!availableVoices.length) populateVoices();
+      if (state.selectedVoiceURI) {
+        const match = availableVoices.find((v) => (v.voiceURI || v.name) === state.selectedVoiceURI);
+        if (match) return match;
+      }
+      return availableVoices.find((v) => (v.lang || "").toLowerCase().startsWith("ru")) || availableVoices[0] || null;
+    }
+
+    function cleanTextForSpeech(text) {
+      return String(text || "")
+        .replace(/[*#_`~]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function speak(text, onDone) {
+      const cleaned = cleanTextForSpeech(text);
+      if (!cleaned) {
+        if (onDone) onDone();
+        return;
+      }
+
+      if (!("speechSynthesis" in window)) {
+        if (onDone) onDone();
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+      } catch (_) {}
+
+      const chunks = cleaned.match(/[^.!?…]+[.!?…]*|.+$/g) || [cleaned];
+      const voice = getChosenVoice();
+      const vName = (voice && voice.name ? voice.name : "").toLowerCase();
+      const isFemaleHint = ["irina", "svetlana", "milena", "elena", "anna", "maria", "google русский"].some((k) => vName.includes(k));
+
+      state.isSpeaking = true;
+      setVisualMode("speaking", "ДЖАРВИС ГОВОРИТ...");
+
+      if (state.recognition && state.powered) {
+        try { state.recognition.stop(); } catch (_) {}
+      }
+
+      let i = 0;
+      const finishAll = () => {
+        state.isSpeaking = false;
+        if (state.powered) {
+          setVisualMode("listening", "СЛУШАЮ ВАС...");
+          scheduleRecognitionRestart(120);
+        } else {
+          setVisualMode("standby", "ОЖИДАНИЕ ВКЛЮЧЕНИЯ");
+        }
+        if (onDone) onDone();
+      };
+
+      const speakNext = () => {
+        if (!state.isSpeaking) return;
+        if (i >= chunks.length) {
+          finishAll();
+          return;
+        }
+        const part = chunks[i++].trim();
+        if (!part) {
+          speakNext();
+          return;
+        }
+
+        const utter = new SpeechSynthesisUtterance(part);
+        utter.lang = (voice && voice.lang) || "ru-RU";
+        if (voice) utter.voice = voice;
+        utter.rate = 1.03;
+        utter.pitch = isFemaleHint ? 0.88 : 0.96;
+        utter.volume = 1.0;
+
+        let settled = false;
+        const nextOnce = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(safetyTimer);
+          setTimeout(speakNext, 75);
+        };
+
+        const safetyTimer = setTimeout(nextOnce, Math.max(2500, part.length * 95));
+
+        utter.onend = nextOnce;
+        utter.onerror = nextOnce;
+
+        try {
+          window.speechSynthesis.speak(utter);
+        } catch (_) {
+          nextOnce();
+        }
+      };
+
+      speakNext();
+    }
+
+    const notes = [220, 261.63, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66];
+    let noteIdx = 0;
+
+    function startMusic() {
+      const ctx = ensureAudioContext();
+      if (!ctx || state.musicPlaying) return;
+      state.musicPlaying = true;
+      document.getElementById("music-status").textContent = "Воспроизводится // Synthwave HUD";
+      document.getElementById("music-toggle-btn").textContent = "⏹ СТОП";
+
+      state.musicInterval = setInterval(() => {
+        if (!state.musicPlaying || !state.audioCtx) return;
+        const now = state.audioCtx.currentTime;
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(notes[noteIdx % notes.length], now);
+        noteIdx++;
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.045, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.34);
+
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      }, 360);
+    }
+
+    function stopMusic() {
+      state.musicPlaying = false;
+      if (state.musicInterval) {
+        clearInterval(state.musicInterval);
+        state.musicInterval = null;
+      }
+      document.getElementById("music-status").textContent = "Остановлено";
+      document.getElementById("music-toggle-btn").textContent = "▶ ИГРАТЬ";
+    }
+
+    document.getElementById("music-toggle-btn").addEventListener("click", () => {
+      ensureAudioContext();
+      if (state.musicPlaying) stopMusic();
+      else startMusic();
+    });
+
+    function renderTrackedTabs() {
+      trackedCount.textContent = String(state.openedTabs.length);
+      if (!state.openedTabs.length) {
+        trackedTabsList.innerHTML = '<div style="font-size:0.75rem; color:var(--muted);">Вкладки, открытые Джарвисом, появятся здесь.</div>';
+        return;
+      }
+      trackedTabsList.innerHTML = "";
+      state.openedTabs.forEach((tab, idx) => {
+        const row = document.createElement("div");
+        row.className = "tracked-chip";
+        const span = document.createElement("span");
+        span.textContent = tab.title || tab.url;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "Закрыть";
+        btn.addEventListener("click", () => closeTrackedTab(idx));
+        row.appendChild(span);
+        row.appendChild(btn);
+        trackedTabsList.appendChild(row);
+      });
+    }
+
+    function openExternalTab(url, title) {
+      const win = window.open(url, "_blank", "noopener,noreferrer");
+      state.openedTabs.push({ url, title: title || url, win });
+      renderTrackedTabs();
+    }
+
+    function closeTrackedTab(index) {
+      if (!state.openedTabs.length) return false;
+      const targetIdx = typeof index === "number" ? index : state.openedTabs.length - 1;
+      const item = state.openedTabs[targetIdx];
+      if (item && item.win && !item.win.closed) {
+        try { item.win.close(); } catch (_) {}
+      }
+      state.openedTabs.splice(targetIdx, 1);
+      renderTrackedTabs();
+      return true;
+    }
+
+    const knownSites = [
+      { keys: ["ютуб", "youtube", "ютюб"], url: "https://www.youtube.com", title: "YouTube" },
+      { keys: ["гугл", "google"], url: "https://www.google.com", title: "Google" },
+      { keys: ["вк", "вконтакте", "vk"], url: "https://vk.com", title: "VK" },
+      { keys: ["телеграм", "telegram", "тг"], url: "https://web.telegram.org", title: "Telegram" },
+      { keys: ["яндекс", "yandex"], url: "https://ya.ru", title: "Яндекс" },
+      { keys: ["гитхаб", "github"], url: "https://github.com", title: "GitHub" }
+    ];
+
+    function generateSmartReply(rawText) {
+      const q = rawText.toLowerCase().trim();
+
+      if (/^(джарвис|jarvis)[,!\s]*$/i.test(q)) {
+        return "Да, сэр. Система TONISTARK на связи и готова к работе.";
+      }
+      if (/(выключи музыку|останови музыку|стоп музыка|хватит играть)/i.test(q)) {
+        stopMusic();
+        return "Музыка остановлена, сэр.";
+      }
+      if (/(включи музыку|поставь музыку|музыку включи|вруби музыку)/i.test(q)) {
+        startMusic();
+        return "Включаю синтезаторный трек в интерфейсе TONISTARK.";
+      }
+      if (/(закрой вкладку|закрыть вкладку|закрой окно)/i.test(q)) {
+        const closed = closeTrackedTab();
+        if (closed) {
+          return "Последняя открытая мной вкладка закрыта.";
+        }
+        try { window.close(); } catch (_) {}
+        return "Я отправил команду закрытия вкладки. Если браузер блокирует закрытие чужих вкладок, нажмите Ctrl+W.";
+      }
+      const videoMatch = q.match(/(?:включи видео|найди видео|покажи видео|видео)\s+(.+)/i);
+      if (videoMatch && videoMatch[1]) {
+        const query = videoMatch[1].trim();
+        const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+        openExternalTab(url, `Видео: ${query}`);
+        return `Открываю поиск видео по запросу «${query}» на YouTube.`;
+      }
+      const openMatch = q.match(/(?:открой|запусти|перейди на)\s+(.+)/i);
+      if (openMatch && openMatch[1]) {
+        const target = openMatch[1].trim().replace(/[.!?]+$/, "");
+        const found = knownSites.find((s) => s.keys.some((k) => target.includes(k)));
+        if (found) {
+          openExternalTab(found.url, found.title);
+          return `Открываю ${found.title}, сэр.`;
+        }
+        const cleanDomain = target.replace(/\s+/g, "");
+        const url = cleanDomain.includes(".")
+          ? (cleanDomain.startsWith("http") ? cleanDomain : `https://${cleanDomain}`)
+          : `https://www.google.com/search?q=${encodeURIComponent(target)}`;
+        openExternalTab(url, target);
+        return `Открываю ${target}.`;
+      }
+      if (/(который час|сколько времени|время)/i.test(q)) {
+        const t = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+        return `Сейчас ${t}, сэр.`;
+      }
+      if (/(какое сегодня число|какая дата|сегодня какое число)/i.test(q)) {
+        const d = new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+        return `Сегодня ${d}.`;
+      }
+      if (/(привет|здравствуй|добрый день|добрый вечер|доброе утро)/i.test(q)) {
+        return "Приветствую, сэр. Все системы TONISTARK работают стабильно. Чем могу помочь?";
+      }
+      if (/(как дела|как ты|ты на связи)/i.test(q)) {
+        return "Я в полном порядке, сэр. Реактор на 98 процентах, голосовой канал активен и ждёт ваших команд.";
+      }
+      if (/(кто ты|что ты умеешь)/i.test(q)) {
+        return "Я Джарвис — голосовой ассистент интерфейса TONISTARK. Умею отвечать на вопросы, открывать и закрывать вкладки, включать музыку и искать видео.";
+      }
+
+      return `Принято: «${rawText}». Я обработал ваш запрос в системе TONISTARK — уточните, если нужно открыть сайт, включить видео, запустить музыку или разобрать тему подробнее.`;
+    }
+
+    function handleUserInput(text) {
+      const clean = (text || "").trim();
+      if (!clean) return;
+      playHudBeep(660, 0.07);
+      addLog("user", clean);
+      liveTranscript.textContent = clean;
+      const reply = generateSmartReply(clean);
+      addLog("jarvis", reply);
+      speak(reply);
+    }
+
+    function scheduleRecognitionRestart(delay = 140) {
+      if (state.restartTimer) clearTimeout(state.restartTimer);
+      if (!state.powered || state.isSpeaking) return;
+      state.restartTimer = setTimeout(() => {
+        if (!state.powered || state.isSpeaking) return;
+        try {
+          if (state.recognition) state.recognition.start();
+        } catch (_) {}
+      }, delay);
+    }
+
+    function initSpeechRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        liveTranscript.textContent = "Ваш браузер не поддерживает SpeechRecognition. Используйте текстовое поле справа или откройте в Google Chrome.";
+        return null;
+      }
+
+      const rec = new SR();
+      rec.lang = "ru-RU";
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+
+      let latestInterim = "";
+      let forceSendTimer = null;
+
+      const flushInterim = () => {
+        if (forceSendTimer) {
+          clearTimeout(forceSendTimer);
+          forceSendTimer = null;
+        }
+        const phrase = latestInterim.trim();
+        latestInterim = "";
+        if (phrase && !state.isSpeaking) {
+          handleUserInput(phrase);
+        }
+      };
+
+      rec.onstart = () => {
+        if (!state.isSpeaking && state.powered) {
+          setVisualMode("listening", "СЛУШАЮ ВАС...");
+        }
+      };
+
+      rec.onresult = (event) => {
+        if (state.isSpeaking) return;
+        let finalChunk = "";
+        let interimChunk = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          const transcript = res[0] && res[0].transcript ? res[0].transcript : "";
+          if (res.isFinal) finalChunk += transcript;
+          else interimChunk += transcript;
+        }
+
+        if (interimChunk.trim()) {
+          latestInterim = interimChunk.trim();
+          liveTranscript.innerHTML = `<span class="interim">Слышу: «${latestInterim}»</span>`;
+          if (forceSendTimer) clearTimeout(forceSendTimer);
+          forceSendTimer = setTimeout(flushInterim, 1300);
+        }
+
+        if (finalChunk.trim()) {
+          if (forceSendTimer) {
+            clearTimeout(forceSendTimer);
+            forceSendTimer = null;
+          }
+          latestInterim = "";
+          handleUserInput(finalChunk.trim());
+        }
+      };
+
+      rec.onerror = (e) => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          liveTranscript.textContent = "Доступ к микрофону заблокирован браузером. Разрешите микрофон в настройках адресной строки.";
+        }
+      };
+
+      rec.onend = () => {
+        if (latestInterim.trim() && !state.isSpeaking) {
+          flushInterim();
+        }
+        if (state.powered && !state.isSpeaking) {
+          scheduleRecognitionRestart(150);
+        }
+      };
+
+      return rec;
+    }
+
+    function togglePower() {
+      ensureAudioContext();
+      populateVoices();
+      state.powered = !state.powered;
+
+      if (state.powered) {
+        powerBtn.classList.add("active");
+        powerLabel.textContent = "ВЫКЛЮЧИТЬ";
+        setVisualMode("listening", "СЛУШАЮ ВАС...");
+        playHudBeep(880, 0.12);
+
+        if (!state.recognition) {
+          state.recognition = initSpeechRecognition();
+        }
+        scheduleRecognitionRestart(80);
+
+        const greeting = "Системы TONISTARK активированы. Я слушаю вас и готов ответить на любую фразу.";
+        addLog("jarvis", greeting);
+        speak(greeting);
+      } else {
+        powerBtn.classList.remove("active");
+        powerLabel.textContent = "ВКЛЮЧИТЬ";
+        if (state.restartTimer) clearTimeout(state.restartTimer);
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+        try { if (state.recognition) state.recognition.stop(); } catch (_) {}
+        state.isSpeaking = false;
+        setVisualMode("standby", "ОЖИДАНИЕ ВКЛЮЧЕНИЯ");
+        liveTranscript.textContent = "Голосовой режим отключён. Нажмите «ВКЛЮЧИТЬ» в верхнем левом углу.";
+      }
+    }
+
+    powerBtn.addEventListener("click", togglePower);
+
+    document.getElementById("test-voice-btn").addEventListener("click", () => {
+      ensureAudioContext();
+      populateVoices();
+      const sample = "Проверка связи. Голос Джарвиса в системе TONISTARK настроен и звучит чисто.";
+      addLog("jarvis", sample);
+      speak(sample);
+    });
+
+    document.getElementById("text-cmd-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("text-cmd-input");
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = "";
+      handleUserInput(val);
+    });
+
+    document.querySelectorAll("[data-test]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        handleUserInput(btn.getAttribute("data-test"));
+      });
+    });
+
+    document.getElementById("clear-log-btn").addEventListener("click", () => {
+      chatLog.innerHTML = "";
+    });
+
+    const modal = document.getElementById("autostart-modal");
+    const urlInput = document.getElementById("current-page-url");
+
+    document.getElementById("autostart-btn").addEventListener("click", () => {
+      urlInput.value = window.location.href || "index.html";
+      modal.classList.add("open");
+    });
+
+    document.getElementById("close-modal-btn").addEventListener("click", () => {
+      modal.classList.remove("open");
+    });
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.classList.remove("open");
+    });
+
+    document.getElementById("copy-url-btn").addEventListener("click", () => {
+      urlInput.select();
+      try {
+        navigator.clipboard.writeText(urlInput.value);
+        document.getElementById("copy-url-btn").textContent = "СКОПИРОВАНО";
+        setTimeout(() => {
+          document.getElementById("copy-url-btn").textContent = "КОПИРОВАТЬ";
+        }, 1600);
+      } catch (_) {
+        document.execCommand("copy");
+      }
+    });
+
+    addLog("jarvis", "Добро пожаловать в TONISTARK. Нажмите «ВКЛЮЧИТЬ» слева вверху или напишите любую команду.");
+  </script>
+</body>
+</html>
